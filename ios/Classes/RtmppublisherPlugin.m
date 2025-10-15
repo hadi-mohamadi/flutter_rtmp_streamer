@@ -73,18 +73,18 @@ cameraPosition:(AVCaptureDevicePosition)cameraPosition {
 
 - (void)captureOutput:(AVCapturePhotoOutput *)output
 didFinishProcessingPhotoSampleBuffer:(CMSampleBufferRef)photoSampleBuffer
-previewPhotoSampleBuffer:(CMSampleBufferRef)previewPhotoSampleBuffer
-     resolvedSettings:(AVCaptureResolvedPhotoSettings *)resolvedSettings
-      bracketSettings:(AVCaptureBracketedStillImageSettings *)bracketSettings
-                error:(NSError *)error {
+        previewPhotoSampleBuffer:(CMSampleBufferRef)previewPhotoSampleBuffer
+        resolvedSettings:(AVCaptureResolvedPhotoSettings *)resolvedSettings
+        bracketSettings:(AVCaptureBracketedStillImageSettings *)bracketSettings
+        error:(NSError *)error {
     selfReference = nil;
     if (error) {
         _result(getFlutterError(error));
         return;
     }
     NSData *data = [AVCapturePhotoOutput
-                    JPEGPhotoDataRepresentationForJPEGSampleBuffer:photoSampleBuffer
-                    previewPhotoSampleBuffer:previewPhotoSampleBuffer];
+            JPEGPhotoDataRepresentationForJPEGSampleBuffer:photoSampleBuffer
+                                  previewPhotoSampleBuffer:previewPhotoSampleBuffer];
     UIImage *image = [UIImage imageWithCGImage:[UIImage imageWithData:data].CGImage
                                          scale:1.0
                                    orientation:[self getImageRotation]];
@@ -107,16 +107,16 @@ previewPhotoSampleBuffer:(CMSampleBufferRef)previewPhotoSampleBuffer
     };
     float yxAtan = (atan2(_motionManager.accelerometerData.acceleration.y,
                           _motionManager.accelerometerData.acceleration.x)) *
-    180 / M_PI;
+                   180 / M_PI;
     NSLog(@"getImageRotation: '%f'", yxAtan);
     if (isNearValue(-90.0, yxAtan)) {
         return UIImageOrientationRight;
     } else if (isNearValueABS(180.0, yxAtan)) {
         return _cameraPosition == AVCaptureDevicePositionBack ? UIImageOrientationUp
-        : UIImageOrientationDown;
+                                                              : UIImageOrientationDown;
     } else if (isNearValueABS(0.0, yxAtan)) {
         return _cameraPosition == AVCaptureDevicePositionBack ? UIImageOrientationDown /*rotate 180* */
-        : UIImageOrientationUp /*do not rotate*/;
+                                                              : UIImageOrientationUp /*do not rotate*/;
     } else if (isNearValue(90.0, yxAtan)) {
         return UIImageOrientationLeft;
     }
@@ -157,17 +157,17 @@ static ResolutionPreset getResolutionPresetForString(NSString *preset) {
         NSError *error = [NSError errorWithDomain:NSCocoaErrorDomain
                                              code:NSURLErrorUnknown
                                          userInfo:@{
-                                             NSLocalizedDescriptionKey : [NSString
-                                                                          stringWithFormat:@"Unknown resolution preset %@", preset]
+                                                 NSLocalizedDescriptionKey : [NSString
+                                                         stringWithFormat:@"Unknown resolution preset %@", preset]
                                          }];
         @throw error;
     }
 }
 
 @interface FLTCam : NSObject <FlutterTexture,
-AVCaptureVideoDataOutputSampleBufferDelegate,
-AVCaptureAudioDataOutputSampleBufferDelegate,
-FlutterStreamHandler>
+        AVCaptureVideoDataOutputSampleBufferDelegate,
+        AVCaptureAudioDataOutputSampleBufferDelegate,
+        FlutterStreamHandler>
 @property(readonly, nonatomic) int64_t textureId;
 @property(nonatomic, copy) void (^onFrameAvailable)();
 @property BOOL enableAudio;
@@ -191,6 +191,7 @@ FlutterStreamHandler>
 @property(strong, nonatomic) AVCaptureAudioDataOutput *audioOutput;
 @property(strong, nonatomic) FlutterRTMPStreaming *rtmpStream;
 @property(assign, nonatomic) BOOL isRecording;
+@property(nonatomic, assign) BOOL isMicMuted;
 
 
 @property(assign, nonatomic) BOOL isRecordingPaused;
@@ -251,7 +252,7 @@ FourCharCode const videoFormat = kCVPixelFormatType_32BGRA;
     _enableAudio = enableAudio;
     _dispatchQueue = dispatchQueue;
     _captureSession = [[AVCaptureSession alloc] init];
-    
+
     _captureDevice = [AVCaptureDevice deviceWithUniqueID:cameraName];
     NSError *localError = nil;
     _captureVideoInput = [AVCaptureDeviceInput deviceInputWithDevice:_captureDevice
@@ -260,16 +261,16 @@ FourCharCode const videoFormat = kCVPixelFormatType_32BGRA;
         *error = localError;
         return nil;
     }
-    
+
     _captureVideoOutput = [AVCaptureVideoDataOutput new];
     _captureVideoOutput.videoSettings =
-    @{(NSString *)kCVPixelBufferPixelFormatTypeKey : @(videoFormat)};
+            @{(NSString *)kCVPixelBufferPixelFormatTypeKey : @(videoFormat)};
     [_captureVideoOutput setAlwaysDiscardsLateVideoFrames:YES];
     [_captureVideoOutput setSampleBufferDelegate:self queue:dispatch_get_main_queue()];
-    
+
     AVCaptureConnection *connection =
-    [AVCaptureConnection connectionWithInputPorts:_captureVideoInput.ports
-                                           output:_captureVideoOutput];
+            [AVCaptureConnection connectionWithInputPorts:_captureVideoInput.ports
+                                                   output:_captureVideoOutput];
     if ([_captureDevice position] == AVCaptureDevicePositionFront) {
         connection.videoMirrored = YES;
     }
@@ -282,7 +283,7 @@ FourCharCode const videoFormat = kCVPixelFormatType_32BGRA;
     [_captureSession addOutput:_capturePhotoOutput];
     _motionManager = [[CMMotionManager alloc] init];
     [_motionManager startAccelerometerUpdates];
-    
+
     [self setCaptureSessionPreset:_resolutionPreset];
     return self;
 }
@@ -295,9 +296,9 @@ FourCharCode const videoFormat = kCVPixelFormatType_32BGRA;
 
     AVCaptureDevicePosition currentPosition = ((AVCaptureDeviceInput *)_captureVideoInput).device.position;
     AVCaptureDevicePosition desiredPosition =
-        (currentPosition == AVCaptureDevicePositionBack)
-        ? AVCaptureDevicePositionFront
-        : AVCaptureDevicePositionBack;
+            (currentPosition == AVCaptureDevicePositionBack)
+            ? AVCaptureDevicePositionFront
+            : AVCaptureDevicePositionBack;
 
     AVCaptureDevice *newDevice = nil;
     for (AVCaptureDevice *device in [AVCaptureDevice devicesWithMediaType:AVMediaTypeVideo]) {
@@ -313,7 +314,7 @@ FourCharCode const videoFormat = kCVPixelFormatType_32BGRA;
 
     NSError *error = nil;
     AVCaptureDeviceInput *newVideoInput =
-        [AVCaptureDeviceInput deviceInputWithDevice:newDevice error:&error];
+            [AVCaptureDeviceInput deviceInputWithDevice:newDevice error:&error];
     if (error) {
         NSLog(@"[RTMP] Error creating new input: %@", error.localizedDescription);
         return;
@@ -336,8 +337,8 @@ FourCharCode const videoFormat = kCVPixelFormatType_32BGRA;
     }
 
     AVCaptureConnection *newConnection =
-        [AVCaptureConnection connectionWithInputPorts:_captureVideoInput.ports
-                                               output:_captureVideoOutput];
+            [AVCaptureConnection connectionWithInputPorts:_captureVideoInput.ports
+                                                   output:_captureVideoOutput];
 
     newConnection.videoOrientation = AVCaptureVideoOrientationPortrait;
     if (desiredPosition == AVCaptureDevicePositionFront) {
@@ -360,6 +361,15 @@ FourCharCode const videoFormat = kCVPixelFormatType_32BGRA;
     [_captureSession commitConfiguration];
 }
 
+
+- (void)muteAudio {
+    _isMicMuted = YES;
+}
+
+- (void)unmuteAudio {
+    _isMicMuted = NO;
+}
+
 - (void)start {
     [_captureSession startRunning];
 }
@@ -374,11 +384,11 @@ FourCharCode const videoFormat = kCVPixelFormatType_32BGRA;
         [settings setHighResolutionPhotoEnabled:YES];
     }
     [_capturePhotoOutput
-     capturePhotoWithSettings:settings
-     delegate:[[FLTSavePhotoDelegate alloc] initWithPath:path
-                                                  result:result
-                                           motionManager:_motionManager
-                                          cameraPosition:_captureDevice.position]];
+            capturePhotoWithSettings:settings
+                            delegate:[[FLTSavePhotoDelegate alloc] initWithPath:path
+                                                                         result:result
+                                                                  motionManager:_motionManager
+                                                                 cameraPosition:_captureDevice.position]];
 }
 
 - (void)setCaptureSessionPreset:(ResolutionPreset)resolutionPreset {
@@ -387,8 +397,8 @@ FourCharCode const videoFormat = kCVPixelFormatType_32BGRA;
             if ([_captureSession canSetSessionPreset:AVCaptureSessionPresetHigh]) {
                 _captureSession.sessionPreset = AVCaptureSessionPresetHigh;
                 _previewSize =
-                CGSizeMake(_captureDevice.activeFormat.highResolutionStillImageDimensions.width,
-                           _captureDevice.activeFormat.highResolutionStillImageDimensions.height);
+                        CGSizeMake(_captureDevice.activeFormat.highResolutionStillImageDimensions.width,
+                                   _captureDevice.activeFormat.highResolutionStillImageDimensions.height);
                 break;
             }
         case ultraHigh:
@@ -427,12 +437,12 @@ FourCharCode const videoFormat = kCVPixelFormatType_32BGRA;
                 _previewSize = CGSizeMake(352, 288);
             } else {
                 NSError *error =
-                [NSError errorWithDomain:NSCocoaErrorDomain
-                                    code:NSURLErrorUnknown
-                                userInfo:@{
-                                    NSLocalizedDescriptionKey :
-                                        @"No capture session available for current capture session."
-                                }];
+                        [NSError errorWithDomain:NSCocoaErrorDomain
+                                            code:NSURLErrorUnknown
+                                        userInfo:@{
+                                                NSLocalizedDescriptionKey :
+                                                @"No capture session available for current capture session."
+                                        }];
                 @throw error;
             }
     }
@@ -443,8 +453,8 @@ FourCharCode const videoFormat = kCVPixelFormatType_32BGRA;
         case max:
             if ([_captureSession canSetSessionPreset:AVCaptureSessionPresetHigh]) {
                 _streamingSize =
-                CGSizeMake(_captureDevice.activeFormat.highResolutionStillImageDimensions.width,
-                           _captureDevice.activeFormat.highResolutionStillImageDimensions.height);
+                        CGSizeMake(_captureDevice.activeFormat.highResolutionStillImageDimensions.width,
+                                   _captureDevice.activeFormat.highResolutionStillImageDimensions.height);
                 break;
             }
         case ultraHigh:
@@ -477,12 +487,12 @@ FourCharCode const videoFormat = kCVPixelFormatType_32BGRA;
                 _streamingSize = CGSizeMake(352, 288);
             } else {
                 NSError *error =
-                [NSError errorWithDomain:NSCocoaErrorDomain
-                                    code:NSURLErrorUnknown
-                                userInfo:@{
-                                    NSLocalizedDescriptionKey :
-                                        @"No capture session available for current capture session."
-                                }];
+                        [NSError errorWithDomain:NSCocoaErrorDomain
+                                            code:NSURLErrorUnknown
+                                        userInfo:@{
+                                                NSLocalizedDescriptionKey :
+                                                @"No capture session available for current capture session."
+                                        }];
                 @throw error;
             }
     }
@@ -492,6 +502,11 @@ FourCharCode const videoFormat = kCVPixelFormatType_32BGRA;
 - (void)captureOutput:(AVCaptureOutput *)output
 didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
        fromConnection:(AVCaptureConnection *)connection {
+
+    if (_isMicMuted && [output isKindOfClass:[AVCaptureAudioDataOutput class]]) {
+        return; // Ignore audio samples when muted
+    }
+
     if (output == _captureVideoOutput) {
         CVPixelBufferRef newBuffer = CMSampleBufferGetImageBuffer(sampleBuffer);
         CFRetain(newBuffer);
@@ -508,8 +523,8 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     }
     if (!CMSampleBufferDataIsReady(sampleBuffer)) {
         _eventSink(@{
-            @"event" : @"error",
-            @"errorDescription" : @"sample buffer is not ready. Skipping sample"
+                           @"event" : @"error",
+                           @"errorDescription" : @"sample buffer is not ready. Skipping sample"
                    });
         return;
     }
@@ -517,12 +532,12 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
         if (_imageStreamHandler.eventSink) {
             CVPixelBufferRef pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer);
             CVPixelBufferLockBaseAddress(pixelBuffer, kCVPixelBufferLock_ReadOnly);
-            
+
             size_t imageWidth = CVPixelBufferGetWidth(pixelBuffer);
             size_t imageHeight = CVPixelBufferGetHeight(pixelBuffer);
-            
+
             NSMutableArray *planes = [NSMutableArray array];
-            
+
             const Boolean isPlanar = CVPixelBufferIsPlanar(pixelBuffer);
             size_t planeCount;
             if (isPlanar) {
@@ -530,13 +545,13 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
             } else {
                 planeCount = 1;
             }
-            
+
             for (int i = 0; i < planeCount; i++) {
                 void *planeAddress;
                 size_t bytesPerRow;
                 size_t height;
                 size_t width;
-                
+
                 if (isPlanar) {
                     planeAddress = CVPixelBufferGetBaseAddressOfPlane(pixelBuffer, i);
                     bytesPerRow = CVPixelBufferGetBytesPerRowOfPlane(pixelBuffer, i);
@@ -548,27 +563,27 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
                     height = CVPixelBufferGetHeight(pixelBuffer);
                     width = CVPixelBufferGetWidth(pixelBuffer);
                 }
-                
+
                 NSNumber *length = @(bytesPerRow * height);
                 NSData *bytes = [NSData dataWithBytes:planeAddress length:length.unsignedIntegerValue];
-                
+
                 NSMutableDictionary *planeBuffer = [NSMutableDictionary dictionary];
                 planeBuffer[@"bytesPerRow"] = @(bytesPerRow);
                 planeBuffer[@"width"] = @(width);
                 planeBuffer[@"height"] = @(height);
                 planeBuffer[@"bytes"] = [FlutterStandardTypedData typedDataWithBytes:bytes];
-                
+
                 [planes addObject:planeBuffer];
             }
-            
+
             NSMutableDictionary *imageBuffer = [NSMutableDictionary dictionary];
             imageBuffer[@"width"] = [NSNumber numberWithUnsignedLong:imageWidth];
             imageBuffer[@"height"] = [NSNumber numberWithUnsignedLong:imageHeight];
             imageBuffer[@"format"] = @(videoFormat);
             imageBuffer[@"planes"] = planes;
-            
+
             _imageStreamHandler.eventSink(imageBuffer);
-            
+
             CVPixelBufferUnlockBaseAddress(pixelBuffer, kCVPixelBufferLock_ReadOnly);
         }
     }
@@ -584,70 +599,70 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     if (_isRecording && !_isRecordingPaused) {
         if (_videoWriter.status == AVAssetWriterStatusFailed) {
             _eventSink(@{
-                @"event" : @"error",
-                @"errorDescription" : [NSString stringWithFormat:@"%@", _videoWriter.error]
+                               @"event" : @"error",
+                               @"errorDescription" : [NSString stringWithFormat:@"%@", _videoWriter.error]
                        });
             return;
         }
-        
+
         CFRetain(sampleBuffer);
         CMTime currentSampleTime = CMSampleBufferGetPresentationTimeStamp(sampleBuffer);
-        
+
         if (_videoWriter.status != AVAssetWriterStatusWriting) {
             [_videoWriter startWriting];
             [_videoWriter startSessionAtSourceTime:currentSampleTime];
             // [self newAudioSample:sampleBuffer];
         }
-        
+
         if (output == _captureVideoOutput) {
             if (_videoIsDisconnected) {
                 _videoIsDisconnected = NO;
-                
+
                 if (_videoTimeOffset.value == 0) {
                     _videoTimeOffset = CMTimeSubtract(currentSampleTime, _lastVideoSampleTime);
                 } else {
                     CMTime offset = CMTimeSubtract(currentSampleTime, _lastVideoSampleTime);
                     _videoTimeOffset = CMTimeAdd(_videoTimeOffset, offset);
                 }
-                
+
                 return;
             }
-            
+
             _lastVideoSampleTime = currentSampleTime;
-            
+
             CVPixelBufferRef nextBuffer = CMSampleBufferGetImageBuffer(sampleBuffer);
             CMTime nextSampleTime = CMTimeSubtract(_lastVideoSampleTime, _videoTimeOffset);
             [_videoAdaptor appendPixelBuffer:nextBuffer withPresentationTime:nextSampleTime];
         } else {
             CMTime dur = CMSampleBufferGetDuration(sampleBuffer);
-            
+
             if (dur.value > 0) {
                 currentSampleTime = CMTimeAdd(currentSampleTime, dur);
             }
-            
+
             if (_audioIsDisconnected) {
                 _audioIsDisconnected = NO;
-                
+
                 if (_audioTimeOffset.value == 0) {
                     _audioTimeOffset = CMTimeSubtract(currentSampleTime, _lastAudioSampleTime);
                 } else {
                     CMTime offset = CMTimeSubtract(currentSampleTime, _lastAudioSampleTime);
                     _audioTimeOffset = CMTimeAdd(_audioTimeOffset, offset);
                 }
-                
+
                 return;
             }
-            
+
             _lastAudioSampleTime = currentSampleTime;
-            
+
             if (_audioTimeOffset.value != 0) {
                 CFRelease(sampleBuffer);
                 sampleBuffer = [self adjustTime:sampleBuffer by:_audioTimeOffset];
             }
-            
+
             [self newAudioSample:sampleBuffer];
         }
-        
+
         CFRelease(sampleBuffer);
     }
 }
@@ -671,8 +686,8 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     if (_videoWriter.status != AVAssetWriterStatusWriting) {
         if (_videoWriter.status == AVAssetWriterStatusFailed) {
             _eventSink(@{
-                @"event" : @"error",
-                @"errorDescription" : [NSString stringWithFormat:@"%@", _videoWriter.error]
+                               @"event" : @"error",
+                               @"errorDescription" : [NSString stringWithFormat:@"%@", _videoWriter.error]
                        });
         }
         return;
@@ -680,9 +695,9 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     if (_videoWriterInput.readyForMoreMediaData) {
         if (![_videoWriterInput appendSampleBuffer:sampleBuffer]) {
             _eventSink(@{
-                @"event" : @"error",
-                @"errorDescription" :
-                    [NSString stringWithFormat:@"%@", @"Unable to write to video input"]
+                               @"event" : @"error",
+                               @"errorDescription" :
+                               [NSString stringWithFormat:@"%@", @"Unable to write to video input"]
                        });
         }
     }
@@ -692,8 +707,8 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     if (_videoWriter.status != AVAssetWriterStatusWriting) {
         if (_videoWriter.status == AVAssetWriterStatusFailed) {
             _eventSink(@{
-                @"event" : @"error",
-                @"errorDescription" : [NSString stringWithFormat:@"%@", _videoWriter.error]
+                               @"event" : @"error",
+                               @"errorDescription" : [NSString stringWithFormat:@"%@", _videoWriter.error]
                        });
         }
         return;
@@ -701,9 +716,9 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     if (_audioWriterInput.readyForMoreMediaData) {
         if (![_audioWriterInput appendSampleBuffer:sampleBuffer]) {
             _eventSink(@{
-                @"event" : @"error",
-                @"errorDescription" :
-                    [NSString stringWithFormat:@"%@", @"Unable to write to audio input"]
+                               @"event" : @"error",
+                               @"errorDescription" :
+                               [NSString stringWithFormat:@"%@", @"Unable to write to audio input"]
                        });
         }
     }
@@ -731,7 +746,7 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     while (!OSAtomicCompareAndSwapPtrBarrier(pixelBuffer, nil, (void **)&_latestPixelBuffer)) {
         pixelBuffer = _latestPixelBuffer;
     }
-    
+
     return pixelBuffer;
 }
 
@@ -801,16 +816,16 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
             _eventSink(@{@"event" : @"error", @"errorDescription" : @"Setup Writer Failed"});
             return;
         }
-        
+
         _rtmpStream = [[FlutterRTMPStreaming alloc] initWithSink: _eventSink];
         if (bitrate == nil || bitrate == 0) {
             bitrate = [NSNumber numberWithInt:160 * 1000];
         }
-        
+
         // TODO: FIX
         // [self newAudioSample:sampleBuffer];
         [self setStreamingSessionPreset:_streamingPreset];
-        
+
         [_rtmpStream openWithUrl:url width: _streamingSize.width height: _streamingSize.height bitrate: bitrate.integerValue];
         _isStreaming = YES;
         _isStreamingPaused = NO;
@@ -833,7 +848,7 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
             _eventSink(@{@"event" : @"error", @"errorDescription" : @"Setup Writer Failed"});
             return;
         }
-        
+
         _rtmpStream = [[FlutterRTMPStreaming alloc] initWithSink:_eventSink];
         if (bitrate == nil || bitrate == 0) {
             bitrate = [NSNumber numberWithInt:160 * 1000];
@@ -863,9 +878,9 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
 - (void)stopVideoRecordingOrStreamingWithResult:(FlutterResult)result {
     if (!_isStreaming && !_isRecording) {
         NSError *error =
-        [NSError errorWithDomain:NSCocoaErrorDomain
-                            code:NSURLErrorResourceUnavailable
-                        userInfo:@{NSLocalizedDescriptionKey : @"Video is not recording!"}];
+                [NSError errorWithDomain:NSCocoaErrorDomain
+                                    code:NSURLErrorResourceUnavailable
+                                userInfo:@{NSLocalizedDescriptionKey : @"Video is not recording!"}];
         result(getFlutterError(error));
     } else {
         if (_isRecording) {
@@ -875,14 +890,14 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
                     if (self->_videoWriter.status == AVAssetWriterStatusCompleted) {
                     } else {
                         self->_eventSink(@{
-                            @"event" : @"error",
-                            @"errorDescription" : @"AVAssetWriter could not finish writing!"
+                                                 @"event" : @"error",
+                                                 @"errorDescription" : @"AVAssetWriter could not finish writing!"
                                          });
                     }
                 }];
             }
         }
-        
+
         if (_isStreaming) {
             _isStreaming = NO;
             [_rtmpStream close];
@@ -894,9 +909,9 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
 - (void)stopVideoStreamingWithResult:(FlutterResult)result {
     if (!_isStreaming) {
         NSError *error =
-        [NSError errorWithDomain:NSCocoaErrorDomain
-                            code:NSURLErrorResourceUnavailable
-                        userInfo:@{NSLocalizedDescriptionKey : @"Video is not streaming!"}];
+                [NSError errorWithDomain:NSCocoaErrorDomain
+                                    code:NSURLErrorResourceUnavailable
+                                userInfo:@{NSLocalizedDescriptionKey : @"Video is not streaming!"}];
         result(getFlutterError(error));
     } else {
         if (_isStreaming) {
@@ -910,9 +925,9 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
 - (void)stopVideoRecordingWithResult:(FlutterResult)result {
     if (!_isRecording) {
         NSError *error =
-        [NSError errorWithDomain:NSCocoaErrorDomain
-                            code:NSURLErrorResourceUnavailable
-                        userInfo:@{NSLocalizedDescriptionKey : @"Video is not recording!"}];
+                [NSError errorWithDomain:NSCocoaErrorDomain
+                                    code:NSURLErrorResourceUnavailable
+                                userInfo:@{NSLocalizedDescriptionKey : @"Video is not recording!"}];
         result(getFlutterError(error));
     } else {
         _isRecording = NO;
@@ -921,8 +936,8 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
                 if (self->_videoWriter.status == AVAssetWriterStatusCompleted) {
                 } else {
                     self->_eventSink(@{
-                        @"event" : @"error",
-                        @"errorDescription" : @"AVAssetWriter could not finish writing!"
+                                             @"event" : @"error",
+                                             @"errorDescription" : @"AVAssetWriter could not finish writing!"
                                      });
                 }
             }];
@@ -933,16 +948,16 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
 - (void)startImageStreamWithMessenger:(NSObject<FlutterBinaryMessenger> *)messenger {
     if (!_isStreamingImages) {
         FlutterEventChannel *eventChannel =
-        [FlutterEventChannel eventChannelWithName:@"plugins.flutter.io/rtmp_publisher/imageStream"
-                                  binaryMessenger:messenger];
-        
+                [FlutterEventChannel eventChannelWithName:@"plugins.flutter.io/rtmp_publisher/imageStream"
+                                          binaryMessenger:messenger];
+
         _imageStreamHandler = [[FLTImageStreamHandler alloc] init];
         [eventChannel setStreamHandler:_imageStreamHandler];
-        
+
         _isStreamingImages = YES;
     } else {
         _eventSink(
-                   @{@"event" : @"error", @"errorDescription" : @"Images from camera are already streaming!"});
+                @{@"event" : @"error", @"errorDescription" : @"Images from camera are already streaming!"});
     }
 }
 
@@ -952,7 +967,7 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
         _imageStreamHandler = nil;
     } else {
         _eventSink(
-                   @{@"event" : @"error", @"errorDescription" : @"Images from camera are not streaming!"});
+                @{@"event" : @"error", @"errorDescription" : @"Images from camera are not streaming!"});
     }
 }
 
@@ -967,14 +982,14 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     if (_enableAudio && !_isAudioSetup) {
         [self setUpCaptureSessionForAudio];
     }
-    
+
     // Add the audio input
     if (_enableAudio) {
         [_audioOutput setSampleBufferDelegate:self queue:_dispatchQueue];
     }
-    
+
     [_captureVideoOutput setSampleBufferDelegate:self queue:_dispatchQueue];
-    
+
     return YES;
 }
 
@@ -998,22 +1013,22 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
         return NO;
     }
     NSDictionary *videoSettings = [NSDictionary
-                                   dictionaryWithObjectsAndKeys:AVVideoCodecH264, AVVideoCodecKey,
-                                   [NSNumber numberWithInt:_previewSize.height], AVVideoWidthKey,
-                                   [NSNumber numberWithInt:_previewSize.width], AVVideoHeightKey,
-                                   nil];
+            dictionaryWithObjectsAndKeys:AVVideoCodecH264, AVVideoCodecKey,
+                                         [NSNumber numberWithInt:_previewSize.height], AVVideoWidthKey,
+                                         [NSNumber numberWithInt:_previewSize.width], AVVideoHeightKey,
+                                         nil];
     _videoWriterInput = [AVAssetWriterInput assetWriterInputWithMediaType:AVMediaTypeVideo
                                                            outputSettings:videoSettings];
-    
+
     _videoAdaptor = [AVAssetWriterInputPixelBufferAdaptor
-                     assetWriterInputPixelBufferAdaptorWithAssetWriterInput:_videoWriterInput
-                     sourcePixelBufferAttributes:@{
-                         (NSString *)kCVPixelBufferPixelFormatTypeKey : @(videoFormat)
-                     }];
-    
+            assetWriterInputPixelBufferAdaptorWithAssetWriterInput:_videoWriterInput
+                                       sourcePixelBufferAttributes:@{
+                                               (NSString *)kCVPixelBufferPixelFormatTypeKey : @(videoFormat)
+                                       }];
+
     NSParameterAssert(_videoWriterInput);
     _videoWriterInput.expectsMediaDataInRealTime = YES;
-    
+
     // Add the audio input
     if (_enableAudio) {
         AudioChannelLayout acl;
@@ -1022,22 +1037,22 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
         NSDictionary *audioOutputSettings = nil;
         // Both type of audio inputs causes output video file to be corrupted.
         audioOutputSettings = [NSDictionary
-                               dictionaryWithObjectsAndKeys:[NSNumber numberWithInt:kAudioFormatMPEG4AAC], AVFormatIDKey,
-                               [NSNumber numberWithFloat:44100.0], AVSampleRateKey,
-                               [NSNumber numberWithInt:1], AVNumberOfChannelsKey,
-                               [NSData dataWithBytes:&acl length:sizeof(acl)],
-                               AVChannelLayoutKey, nil];
+                dictionaryWithObjectsAndKeys:[NSNumber numberWithInt:kAudioFormatMPEG4AAC], AVFormatIDKey,
+                                             [NSNumber numberWithFloat:44100.0], AVSampleRateKey,
+                                             [NSNumber numberWithInt:1], AVNumberOfChannelsKey,
+                                             [NSData dataWithBytes:&acl length:sizeof(acl)],
+                                             AVChannelLayoutKey, nil];
         _audioWriterInput = [AVAssetWriterInput assetWriterInputWithMediaType:AVMediaTypeAudio
                                                                outputSettings:audioOutputSettings];
         _audioWriterInput.expectsMediaDataInRealTime = YES;
-        
+
         [_videoWriter addInput:_audioWriterInput];
         [_audioOutput setSampleBufferDelegate:self queue:_dispatchQueue];
     }
-    
+
     [_videoWriter addInput:_videoWriterInput];
     [_captureVideoOutput setSampleBufferDelegate:self queue:_dispatchQueue];
-    
+
     return YES;
 }
 
@@ -1053,17 +1068,17 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     }
     // Setup the audio output.
     _audioOutput = [[AVCaptureAudioDataOutput alloc] init];
-    
+
     if ([_captureSession canAddInput:audioInput]) {
         [_captureSession addInput:audioInput];
-        
+
         if ([_captureSession canAddOutput:_audioOutput]) {
             [_captureSession addOutput:_audioOutput];
             _isAudioSetup = YES;
         } else {
             _eventSink(@{
-                @"event" : @"error",
-                @"errorDescription" : @"Unable to add Audio input/output to session capture"
+                               @"event" : @"error",
+                               @"errorDescription" : @"Unable to add Audio input/output to session capture"
                        });
             _isAudioSetup = NO;
         }
@@ -1082,8 +1097,8 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
 }
 + (void)registerWithRegistrar:(NSObject<FlutterPluginRegistrar> *)registrar {
     FlutterMethodChannel *channel =
-    [FlutterMethodChannel methodChannelWithName:@"plugins.flutter.io/rtmp_publisher"
-                                binaryMessenger:[registrar messenger]];
+            [FlutterMethodChannel methodChannelWithName:@"plugins.flutter.io/rtmp_publisher"
+                                        binaryMessenger:[registrar messenger]];
     RtmppublisherPlugin *instance = [[RtmppublisherPlugin alloc] initWithRegistry:[registrar textures]
                                                                         messenger:[registrar messenger]];
     [registrar addMethodCallDelegate:instance channel:channel];
@@ -1102,7 +1117,7 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     if (_dispatchQueue == nil) {
         _dispatchQueue = dispatch_queue_create("com.app.rtmp_broadcaster.dispatchqueue", NULL);
     }
-    
+
     // Invoke the plugin on another dispatch queue to avoid blocking the UI.
     dispatch_async(dispatch_get_main_queue(), ^{
         [self handleMethodCallAsync:call result:result];
@@ -1112,12 +1127,12 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
 - (void)handleMethodCallAsync:(FlutterMethodCall *)call result:(FlutterResult)result {
     if ([@"availableCameras" isEqualToString:call.method]) {
         AVCaptureDeviceDiscoverySession *discoverySession = [AVCaptureDeviceDiscoverySession
-                                                             discoverySessionWithDeviceTypes:@[ AVCaptureDeviceTypeBuiltInWideAngleCamera ]
-                                                             mediaType:AVMediaTypeVideo
-                                                             position:AVCaptureDevicePositionUnspecified];
+                discoverySessionWithDeviceTypes:@[ AVCaptureDeviceTypeBuiltInWideAngleCamera ]
+                                      mediaType:AVMediaTypeVideo
+                                       position:AVCaptureDevicePositionUnspecified];
         NSArray<AVCaptureDevice *> *devices = discoverySession.devices;
         NSMutableArray<NSDictionary<NSString *, NSObject *> *> *reply =
-        [[NSMutableArray alloc] initWithCapacity:devices.count];
+                                                        [[NSMutableArray alloc] initWithCapacity:devices.count];
         for (AVCaptureDevice *device in devices) {
             NSString *lensFacing;
             switch ([device position]) {
@@ -1132,9 +1147,9 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
                     break;
             }
             [reply addObject:@{
-                @"name" : [device uniqueID],
-                @"lensFacing" : lensFacing,
-                @"sensorOrientation" : @90,
+                    @"name" : [device uniqueID],
+                    @"lensFacing" : lensFacing,
+                    @"sensorOrientation" : @90,
             }];
         }
         result(reply);
@@ -1162,18 +1177,18 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
                 [_registry textureFrameAvailable:textureId];
             };
             FlutterEventChannel *eventChannel = [FlutterEventChannel
-                                                 eventChannelWithName:[NSString
-                                                                       stringWithFormat:@"plugins.flutter.io/rtmp_publisher/cameraEvents%lld",
-                                                                       textureId]
-                                                 binaryMessenger:_messenger];
+                    eventChannelWithName:[NSString
+                            stringWithFormat:@"plugins.flutter.io/rtmp_publisher/cameraEvents%lld",
+                                             textureId]
+                         binaryMessenger:_messenger];
             [eventChannel setStreamHandler:cam];
             cam.eventChannel = eventChannel;
             result(@{
-                @"textureId" : @(textureId),
-                @"previewWidth" : @(cam.previewSize.width),
-                @"previewHeight" : @(cam.previewSize.height),
-                @"captureWidth" : @(cam.captureSize.width),
-                @"captureHeight" : @(cam.captureSize.height),
+                           @"textureId" : @(textureId),
+                           @"previewWidth" : @(cam.previewSize.width),
+                           @"previewHeight" : @(cam.previewSize.height),
+                           @"captureWidth" : @(cam.captureSize.width),
+                           @"captureHeight" : @(cam.captureSize.height),
                    });
             [cam start];
         }
@@ -1201,7 +1216,7 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     } else {
         NSDictionary *argsMap = call.arguments;
         NSUInteger textureId = ((NSNumber *)argsMap[@"textureId"]).unsignedIntegerValue;
-        
+
         if ([@"takePicture" isEqualToString:call.method]) {
             [_camera captureToFile:call.arguments[@"path"] result:result];
         } else if ([@"dispose" isEqualToString:call.method]) {
@@ -1227,7 +1242,14 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
         } else if ([@"switchCamera" isEqualToString:call.method]) {
             [_camera switchCamera];
             result(nil);
-        } else {
+        } else if ([@"muteAudio" isEqualToString:call.method]) {
+            [_camera muteAudio];
+            result(nil);
+        } else if ([@"unmuteAudio" isEqualToString:call.method]) {
+            [_camera unmuteAudio];
+            result(nil);
+        }
+        else {
             result(FlutterMethodNotImplemented);
         }
     }

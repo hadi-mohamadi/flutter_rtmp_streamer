@@ -12,7 +12,7 @@ import 'package:flutter/widgets.dart';
 part 'camera_image.dart';
 
 final MethodChannel _channel =
-    const MethodChannel('plugins.flutter.io/rtmp_publisher');
+const MethodChannel('plugins.flutter.io/rtmp_publisher');
 
 enum CameraLensDirection { front, back, external }
 
@@ -218,16 +218,16 @@ class CameraValue {
 
   const CameraValue.uninitialized()
       : this(
-          isInitialized: false,
-          isRecordingVideo: false,
-          isTakingPicture: false,
-          isStreamingImages: false,
-          isStreamingVideoRtmp: false,
-          isRecordingPaused: false,
-          isStreamingPaused: false,
-          previewQuarterTurns: 0,
-          event: null,
-        );
+    isInitialized: false,
+    isRecordingVideo: false,
+    isTakingPicture: false,
+    isStreamingImages: false,
+    isStreamingVideoRtmp: false,
+    isRecordingPaused: false,
+    isStreamingPaused: false,
+    previewQuarterTurns: 0,
+    event: null,
+  );
 
   /// True after [CameraController.initialize] has completed successfully.
   final bool? isInitialized;
@@ -326,12 +326,12 @@ class CameraValue {
 /// To show the camera preview on the screen use a [CameraPreview] widget.
 class CameraController extends ValueNotifier<CameraValue> {
   CameraController(
-    this.description,
-    this.resolutionPreset, {
-    this.enableAudio = true,
-    this.streamingPreset,
-    this.androidUseOpenGL = false,
-  }) : super(const CameraValue.uninitialized());
+      this.description,
+      this.resolutionPreset, {
+        this.enableAudio = true,
+        this.streamingPreset,
+        this.androidUseOpenGL = false,
+      }) : super(const CameraValue.uninitialized());
 
   final CameraDescription description;
   final ResolutionPreset resolutionPreset;
@@ -357,13 +357,13 @@ class CameraController extends ValueNotifier<CameraValue> {
     try {
       _creatingCompleter = Completer<void>();
       final Map<String, dynamic> reply =
-          (await _channel.invokeMapMethod<String, dynamic>(
+      (await _channel.invokeMapMethod<String, dynamic>(
         'initialize',
         <String, dynamic>{
           'cameraName': description.name,
           'resolutionPreset': serializeResolutionPreset(resolutionPreset),
           'streamingPreset':
-              serializeResolutionPreset(streamingPreset ?? resolutionPreset),
+          serializeResolutionPreset(streamingPreset ?? resolutionPreset),
           'enableAudio': enableAudio,
           'enableAndroidOpenGL': androidUseOpenGL
         },
@@ -381,7 +381,7 @@ class CameraController extends ValueNotifier<CameraValue> {
       throw CameraException(e.code, e.message);
     }
     _eventSubscription = EventChannel(
-            'plugins.flutter.io/rtmp_publisher/cameraEvents$_textureId')
+        'plugins.flutter.io/rtmp_publisher/cameraEvents$_textureId')
         .receiveBroadcastStream()
         .listen(_listener);
     _creatingCompleter!.complete();
@@ -547,13 +547,13 @@ class CameraController extends ValueNotifier<CameraValue> {
       throw CameraException(e.code, e.message);
     }
     const EventChannel cameraEventChannel =
-        EventChannel('plugins.flutter.io/rtmp_publisher/imageStream');
+    EventChannel('plugins.flutter.io/rtmp_publisher/imageStream');
     _imageStreamSubscription =
         cameraEventChannel.receiveBroadcastStream().listen(
-      (dynamic imageData) {
-        onAvailable(CameraImage._fromPlatformData(imageData));
-      },
-    );
+              (dynamic imageData) {
+            onAvailable(CameraImage._fromPlatformData(imageData));
+          },
+        );
   }
 
   /// Stop streaming images from platform camera.
@@ -938,6 +938,43 @@ class CameraController extends ValueNotifier<CameraValue> {
       value = value.copyWith(isStreamingPaused: false);
       await _channel.invokeMethod<void>(
         'resumeVideoStreaming',
+        <String, dynamic>{'textureId': _textureId},
+      );
+    } on PlatformException catch (e) {
+      throw CameraException(e.code, e.message);
+    }
+  }
+
+
+  /// Mute the microphone during streaming.
+  Future<void> muteAudio() async {
+    if (!value.isInitialized! || _isDisposed) {
+      throw CameraException(
+        'Uninitialized CameraController',
+        'muteAudio was called on uninitialized CameraController',
+      );
+    }
+    try {
+      await _channel.invokeMethod<void>(
+        'muteAudio',
+        <String, dynamic>{'textureId': _textureId},
+      );
+    } on PlatformException catch (e) {
+      throw CameraException(e.code, e.message);
+    }
+  }
+
+  /// Unmute the microphone during streaming.
+  Future<void> unmuteAudio() async {
+    if (!value.isInitialized! || _isDisposed) {
+      throw CameraException(
+        'Uninitialized CameraController',
+        'unmuteAudio was called on uninitialized CameraController',
+      );
+    }
+    try {
+      await _channel.invokeMethod<void>(
+        'unmuteAudio',
         <String, dynamic>{'textureId': _textureId},
       );
     } on PlatformException catch (e) {

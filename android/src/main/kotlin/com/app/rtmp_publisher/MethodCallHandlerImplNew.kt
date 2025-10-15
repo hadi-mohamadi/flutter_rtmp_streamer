@@ -193,6 +193,16 @@ class MethodCallHandlerImplNew(
                 result.success(null)
             }
 
+            "muteAudio" -> {
+                Log.i("Stuff", "muteAudio")
+                getCameraView()?.muteAudio(result)
+            }
+
+            "unmuteAudio" -> {
+                Log.i("Stuff", "unmuteAudio")
+                getCameraView()?.unmuteAudio(result)
+            }
+
             else -> result.notImplemented()
         }
     }

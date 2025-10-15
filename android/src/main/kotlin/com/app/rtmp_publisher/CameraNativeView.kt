@@ -339,6 +339,27 @@ class CameraNativeView(
         result.success(ret)
     }
 
+    fun muteAudio(result: MethodChannel.Result) {
+        try {
+            rtmpCamera.disableAudio()
+            result.success(null)
+        } catch (e: Exception) {
+            Log.e("CameraNativeView", "muteAudio failed", e)
+            result.error("muteAudioFailed", e.message, null)
+        }
+    }
+
+    fun unmuteAudio(result: MethodChannel.Result) {
+        try {
+            rtmpCamera.enableAudio()
+            result.success(null)
+        } catch (e: Exception) {
+            Log.e("CameraNativeView", "unmuteAudio failed", e)
+            result.error("unmuteAudioFailed", e.message, null)
+        }
+    }
+
+
     override fun getView(): View {
         return glView
     }
